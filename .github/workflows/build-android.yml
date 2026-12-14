@@ -5,6 +5,9 @@ on:
     branches: [new-server]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,7 +26,8 @@ jobs:
       - name: Set version
         run: |
           sed -i -E 's/versionCode [0-9]+/versionCode 102/; s/versionName "[^"]*"/versionName "1.0.2"/' android/app/build.gradle
-          grep -E "versionCode|versionName" android/app/build.gradle
+          sed -i 's/buildTypes {/buildTypes {\n        debug { applicationIdSuffix ".test"; versionNameSuffix "-test" }/' android/app/build.gradle
+          grep -E "versionCode|versionName|applicationIdSuffix" android/app/build.gradle
       - name: Build test APK and unsigned bundle
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug bundleRelease
@@ -33,3 +37,10 @@ jobs:
           path: |
             android/app/build/outputs/apk/debug/app-debug.apk
             android/app/build/outputs/bundle/release/app-release.aab
+      - name: Publish test APK for phone install
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk nihulon-test.apk
+          gh release delete test-build --yes --cleanup-tag || true
+          gh release create test-build nihulon-test.apk --prerelease --target "$GITHUB_SHA" --title "Test build 1.0.2 (new server)" --notes "Test build for the new server. Installs next to the Play app."
