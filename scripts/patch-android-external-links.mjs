@@ -29,7 +29,7 @@ import android.webkit.WebViewClient;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
-    private static final String APP_HOST = "neolon.base44.app";
+    private static final String APP_HOST = "nihulon.m-zaida.com";
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -56,9 +56,9 @@ public class MainActivity extends BridgeActivity {
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
         String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
 
-        // Keep the Base44 application inside the WebView.
+        // Keep ניהולון (new server) and the old Base44 pages (shipping) inside the WebView.
         if (("http".equals(scheme) || "https".equals(scheme)) &&
-                (APP_HOST.equals(host) || host.endsWith(".base44.app"))) {
+                (APP_HOST.equals(host) || "neolon.base44.app".equals(host) || host.endsWith(".base44.app"))) {
             return false;
         }
 

@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import type { CapacitorConfig } from '@capacitor/cli';
 
-const appUrl = process.env.NIHULON_APP_URL || 'https://neolon.base44.app';
+const appUrl = process.env.NIHULON_APP_URL || 'https://nihulon.m-zaida.com';
 
 const config: CapacitorConfig = {
   appId: 'com.nihulon.app',
@@ -10,7 +10,7 @@ const config: CapacitorConfig = {
   server: {
     url: appUrl,
     cleartext: false,
-    allowNavigation: ['neolon.base44.app', '*.base44.app']
+    allowNavigation: ['nihulon.m-zaida.com', 'neolon.base44.app', '*.base44.app']
   },
   android: {
     allowMixedContent: false,
