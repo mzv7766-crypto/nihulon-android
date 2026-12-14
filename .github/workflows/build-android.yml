@@ -44,3 +44,9 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-debug.apk nihulon-test.apk
           gh release delete test-build --yes --cleanup-tag || true
           gh release create test-build nihulon-test.apk --prerelease --target "$GITHUB_SHA" --title "Test build 1.0.2 (new server)" --notes "Test build for the new server. Installs next to the Play app."
+      - name: Save unsigned bundle to the aab-build branch
+        run: |
+          mkdir -p /tmp/aab && cp android/app/build/outputs/bundle/release/app-release.aab /tmp/aab/nihulon-unsigned.aab
+          cd /tmp/aab && git init -q -b aab-build && git add nihulon-unsigned.aab
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -q -m "Unsigned bundle from $GITHUB_SHA"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" aab-build
