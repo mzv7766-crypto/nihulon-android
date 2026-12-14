@@ -25,7 +25,7 @@ jobs:
       - run: node scripts/patch-android-splash.mjs && node scripts/patch-android-external-links.mjs
       - name: Set version
         run: |
-          sed -i -E 's/versionCode [0-9]+/versionCode 102/; s/versionName "[^"]*"/versionName "1.0.2"/' android/app/build.gradle
+          sed -i -E 's/versionCode [0-9]+/versionCode 102/; s/versionName "[^"]*"/versionName "3.0.0"/' android/app/build.gradle
           sed -i 's/buildTypes {/buildTypes {\n        debug { applicationIdSuffix ".test"; versionNameSuffix "-test" }/' android/app/build.gradle
           grep -E "versionCode|versionName|applicationIdSuffix" android/app/build.gradle
       - name: Build test APK and unsigned bundle

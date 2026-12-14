@@ -4,7 +4,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 const appUrl = process.env.NIHULON_APP_URL || 'https://nihulon.m-zaida.com';
 
 const config: CapacitorConfig = {
-  appId: 'com.nihulon.app',
+  appId: 'com.base69f37ca4dc4d858f352045a0.app',
   appName: 'ניהולון',
   webDir: 'www',
   server: {
