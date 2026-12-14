@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const candidates = [
-  'android/app/src/main/java/com/nihulon/app/MainActivity.java',
-  'android/app/src/main/kotlin/com/nihulon/app/MainActivity.kt'
+  'android/app/src/main/java/com/base69f37ca4dc4d858f352045a0/app/MainActivity.java',
+  'android/app/src/main/kotlin/com/base69f37ca4dc4d858f352045a0/app/MainActivity.kt'
 ];
 const file = candidates.find(fs.existsSync);
 if (!file) {
@@ -16,7 +16,7 @@ if (file.endsWith('.kt')) {
   process.exit(1);
 }
 
-const source = `package com.nihulon.app;
+const source = `package com.base69f37ca4dc4d858f352045a0.app;
 
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
