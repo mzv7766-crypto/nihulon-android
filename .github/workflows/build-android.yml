@@ -22,7 +22,7 @@ jobs:
           java-version: 21
       - run: npm install
       - run: npx cap add android
-      - run: node scripts/patch-android-splash.mjs && node scripts/patch-android-external-links.mjs
+      - run: node scripts/patch-android-splash.mjs && node scripts/patch-android-external-links.mjs && node scripts/patch-android-optional-gps.mjs
       - name: Set version
         run: |
           sed -i -E 's/versionCode [0-9]+/versionCode 103/; s/versionName "[^"]*"/versionName "3.1.0"/' android/app/build.gradle
