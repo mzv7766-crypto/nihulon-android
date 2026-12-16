@@ -14,9 +14,6 @@ const config: CapacitorConfig = {
   },
   android: {
     allowMixedContent: false,
-    // Keeps background location updates flowing after 5 minutes in the background
-    // (see @capacitor-community/background-geolocation README).
-    useLegacyBridge: true,
     // Keep the native WebView white while the remote app is loading.
     backgroundColor: '#FFFFFF'
   },

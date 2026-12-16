@@ -2,7 +2,7 @@ name: Build Android
 
 on:
   push:
-    branches: [new-server, background-location]
+    branches: [new-server, background-location, play-no-bg-location]
   workflow_dispatch:
 
 permissions:
@@ -25,7 +25,7 @@ jobs:
       - run: node scripts/patch-android-splash.mjs && node scripts/patch-android-external-links.mjs && node scripts/patch-android-optional-gps.mjs
       - name: Set version
         run: |
-          sed -i -E 's/versionCode [0-9]+/versionCode 104/; s/versionName "[^"]*"/versionName "3.1.0"/' android/app/build.gradle
+          sed -i -E 's/versionCode [0-9]+/versionCode 105/; s/versionName "[^"]*"/versionName "3.1.0"/' android/app/build.gradle
           sed -i 's/buildTypes {/buildTypes {\n        debug { applicationIdSuffix ".test"; versionNameSuffix "-test" }/' android/app/build.gradle
           grep -E "versionCode|versionName|applicationIdSuffix" android/app/build.gradle
           sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 26/; s/compileSdkVersion = [0-9]+/compileSdkVersion = 36/; s/targetSdkVersion = [0-9]+/targetSdkVersion = 36/' android/variables.gradle
@@ -63,3 +63,11 @@ jobs:
           cd /tmp/loc && sha256sum nihulon-3.1.0-test.apk nihulon-3.1.0-unsigned.aab > SHA256SUMS.txt && git init -q -b builds-location && git add -A
           git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -q -m "Location test APK from $GITHUB_SHA"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" builds-location
+      - name: Save the Play bundle without background location to the builds-nobg branch
+        if: github.ref_name == 'play-no-bg-location'
+        run: |
+          mkdir -p /tmp/nobg && cp android/app/build/outputs/bundle/release/app-release.aab /tmp/nobg/nihulon-3.1.0-105-unsigned.aab
+          cp android/app/src/main/AndroidManifest.xml /tmp/nobg/AndroidManifest.source.xml
+          cd /tmp/nobg && sha256sum nihulon-3.1.0-105-unsigned.aab > SHA256SUMS.txt && git init -q -b builds-nobg && git add -A
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -q -m "Play bundle without background location from $GITHUB_SHA"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" builds-nobg
