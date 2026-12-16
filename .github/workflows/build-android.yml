@@ -2,7 +2,7 @@ name: Build Android
 
 on:
   push:
-    branches: [new-server]
+    branches: [new-server, background-location]
   workflow_dispatch:
 
 permissions:
@@ -25,7 +25,7 @@ jobs:
       - run: node scripts/patch-android-splash.mjs && node scripts/patch-android-external-links.mjs
       - name: Set version
         run: |
-          sed -i -E 's/versionCode [0-9]+/versionCode 102/; s/versionName "[^"]*"/versionName "3.0.0"/' android/app/build.gradle
+          sed -i -E 's/versionCode [0-9]+/versionCode 103/; s/versionName "[^"]*"/versionName "3.1.0"/' android/app/build.gradle
           sed -i 's/buildTypes {/buildTypes {\n        debug { applicationIdSuffix ".test"; versionNameSuffix "-test" }/' android/app/build.gradle
           grep -E "versionCode|versionName|applicationIdSuffix" android/app/build.gradle
       - name: Build test APK and unsigned bundle
@@ -38,6 +38,7 @@ jobs:
             android/app/build/outputs/apk/debug/app-debug.apk
             android/app/build/outputs/bundle/release/app-release.aab
       - name: Publish test APK for phone install
+        if: github.ref_name == 'new-server'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -45,8 +46,16 @@ jobs:
           gh release delete test-build --yes --cleanup-tag || true
           gh release create test-build nihulon-test.apk --prerelease --target "$GITHUB_SHA" --title "Test build 1.0.2 (new server)" --notes "Test build for the new server. Installs next to the Play app."
       - name: Save unsigned bundle to the aab-build branch
+        if: github.ref_name == 'new-server'
         run: |
           mkdir -p /tmp/aab && cp android/app/build/outputs/bundle/release/app-release.aab /tmp/aab/nihulon-unsigned.aab
           cd /tmp/aab && git init -q -b aab-build && git add nihulon-unsigned.aab
           git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -q -m "Unsigned bundle from $GITHUB_SHA"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" aab-build
+      - name: Save the location test APK to the builds-location branch
+        if: github.ref_name == 'background-location'
+        run: |
+          mkdir -p /tmp/loc && cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/loc/nihulon-3.1.0-test.apk
+          cd /tmp/loc && sha256sum nihulon-3.1.0-test.apk > SHA256SUMS.txt && git init -q -b builds-location && git add -A
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -q -m "Location test APK from $GITHUB_SHA"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" builds-location
