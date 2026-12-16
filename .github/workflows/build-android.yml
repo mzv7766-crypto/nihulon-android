@@ -56,6 +56,7 @@ jobs:
         if: github.ref_name == 'background-location'
         run: |
           mkdir -p /tmp/loc && cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/loc/nihulon-3.1.0-test.apk
-          cd /tmp/loc && sha256sum nihulon-3.1.0-test.apk > SHA256SUMS.txt && git init -q -b builds-location && git add -A
+          cp android/app/build/outputs/bundle/release/app-release.aab /tmp/loc/nihulon-3.1.0-unsigned.aab
+          cd /tmp/loc && sha256sum nihulon-3.1.0-test.apk nihulon-3.1.0-unsigned.aab > SHA256SUMS.txt && git init -q -b builds-location && git add -A
           git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -q -m "Location test APK from $GITHUB_SHA"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" builds-location
