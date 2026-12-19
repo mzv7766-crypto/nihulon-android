@@ -36,6 +36,7 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
 
         WebView webView = getBridge().getWebView();
+        handleAuthIntent(getIntent());
         // Extend Capacitor's own client so the native bridge (plugins) keeps working.
         webView.setWebViewClient(new BridgeWebViewClient(getBridge()) {
             @Override
@@ -51,11 +52,45 @@ public class MainActivity extends BridgeActivity {
         });
     }
 
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        handleAuthIntent(intent);
+    }
+
+    // Google sign-in runs in the phone's browser; the browser sends the user back here with a
+    // one-time code, and the session is opened in this app's web view.
+    private void handleAuthIntent(Intent intent) {
+        if (intent == null) return;
+        Uri data = intent.getData();
+        if (data == null) return;
+        if (!getPackageName().equalsIgnoreCase(data.getScheme()) || !"auth".equalsIgnoreCase(data.getHost())) return;
+        String code = data.getQueryParameter("t");
+        if (code == null || code.isEmpty() || code.length() > 100) return;
+        intent.setData(null);
+        final String url = "https://" + APP_HOST + "/api/auth/app/finish?t=" + Uri.encode(code);
+        final WebView webView = getBridge().getWebView();
+        webView.post(() -> webView.loadUrl(url));
+    }
+
     private boolean handleExternalUrl(Uri uri) {
         if (uri == null) return false;
 
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
         String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
+
+        // Google sign-in started by the app: open it in the browser and tell the server which app
+        // to come back to.
+        if ("https".equals(scheme) && APP_HOST.equals(host) && "/api/auth/google/login".equals(uri.getPath()) &&
+                uri.getQueryParameter("app_login") != null) {
+            Uri withApp = uri.buildUpon().appendQueryParameter("app_scheme", getPackageName()).build();
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, withApp));
+            } catch (Exception ignored) {
+                return false;
+            }
+            return true;
+        }
 
         // Keep ניהולון (new server) and the old Base44 pages (shipping) inside the WebView.
         if (("http".equals(scheme) || "https".equals(scheme)) &&
@@ -120,3 +155,23 @@ public class MainActivity extends BridgeActivity {
 fs.mkdirSync(path.dirname(file), { recursive: true });
 fs.writeFileSync(file, source, 'utf8');
 console.log(`[external-links] Patched ${file}`);
+
+// The browser comes back to the app at <applicationId>://auth?t=… after Google sign-in.
+const manifestPath = 'android/app/src/main/AndroidManifest.xml';
+let manifest = fs.readFileSync(manifestPath, 'utf8');
+if (!manifest.includes('android:host="auth"')) {
+  const filter = `
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="\${applicationId}" android:host="auth" />
+            </intent-filter>
+`;
+  const marker = '</intent-filter>';
+  const at = manifest.indexOf(marker);
+  if (at < 0) { console.error('[external-links] no intent-filter in the manifest'); process.exit(1); }
+  manifest = manifest.slice(0, at + marker.length) + filter + manifest.slice(at + marker.length);
+  fs.writeFileSync(manifestPath, manifest);
+  console.log('[external-links] Added the sign-in return link to the manifest');
+}
