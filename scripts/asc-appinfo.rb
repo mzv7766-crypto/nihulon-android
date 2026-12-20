@@ -83,15 +83,39 @@ if WRITE
   (sched['included'] || []).each { |x| puts "  #{x['type']} #{x['id']} #{x['attributes'].inspect}" }
 end
 
+# ---------- availability: every country except mainland China (needs a Chinese ICP number) ----------
+if ENV['SET_AVAILABILITY'] == 'yes'
+  terr = []
+  url = "/v1/territories?limit=200"
+  loop do
+    page = api(:get, url)
+    terr += page['data'].map { |t| t['id'] }
+    nxt = page.dig('links', 'next')
+    break unless nxt
+    url = nxt.sub('https://api.appstoreconnect.apple.com', '')
+  end
+  puts "TERRITORIES FOUND: #{terr.size}"
+  refs = []; inc = []
+  terr.each_with_index do |t, i|
+    lid = "${t#{i}}"
+    refs << { type: 'territoryAvailabilities', id: lid }
+    inc << { type: 'territoryAvailabilities', id: lid, attributes: { available: t != 'CHN' },
+             relationships: { territory: { data: { type: 'territories', id: t } } } }
+  end
+  api(:post, '/v2/appAvailabilities', { data: { type: 'appAvailabilities', attributes: { availableInNewTerritories: true },
+      relationships: { app: { data: { type: 'apps', id: APP_ID } }, territoryAvailabilities: { data: refs } } }, included: inc })
+  puts "AVAILABILITY SET"
+end
+
 # ---------- read-only overview ----------
 app = api(:get, "/v1/apps/#{APP_ID}")['data']['attributes']
 puts "APP: name=#{app['name']} contentRights=#{app['contentRightsDeclaration'].inspect} primaryLocale=#{app['primaryLocale']}"
 vers = api(:get, "/v1/apps/#{APP_ID}/appStoreVersions?limit=5")['data']
 vers.each { |v| puts "VERSION #{v['attributes']['versionString']} state=#{v['attributes']['appStoreState'] || v['attributes']['appVersionState']}" }
 begin
-  av = api(:get, "/v1/apps/#{APP_ID}/appAvailabilityV2")
+  av = api(:get, "/v2/appAvailabilities/#{APP_ID}")
   puts "AVAILABILITY: #{av['data']['attributes'].inspect}"
-  ta = api(:get, "/v2/appAvailabilities/#{av['data']['id']}/territoryAvailabilities?limit=200")
+  ta = api(:get, "/v2/appAvailabilities/#{av['data']['id']}/territoryAvailabilities?limit=200&include=territory")
   on = ta['data'].count { |t| t['attributes']['available'] }
   puts "TERRITORIES: #{on} available of #{ta['data'].size} (first page)"
 rescue => e
