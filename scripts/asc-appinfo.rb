@@ -1,0 +1,89 @@
+# Reads (and with WRITE=yes, sets) the ניהולון App Store age rating and price.
+# Never submits anything for review. App Privacy is not in Apple's API, so it isn't touched here.
+require 'spaceship'
+require 'net/http'
+require 'json'
+
+APP_ID = '6849723574'
+WRITE = ENV['WRITE'] == 'yes'
+TOKEN = Spaceship::ConnectAPI::Token.create(key_id: ENV['ASC_KEY_ID'], issuer_id: ENV['ASC_ISSUER_ID'], key: ENV['ASC_KEY_P8']).text
+
+def api(method, path, body = nil)
+  uri = URI("https://api.appstoreconnect.apple.com#{path}")
+  req = { get: Net::HTTP::Get, post: Net::HTTP::Post, patch: Net::HTTP::Patch }[method].new(uri)
+  req['Authorization'] = "Bearer #{TOKEN}"
+  req['Content-Type'] = 'application/json'
+  req.body = body.to_json if body
+  res = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |h| h.request(req) }
+  data = res.body.to_s.empty? ? {} : JSON.parse(res.body)
+  unless res.code.to_i.between?(200, 299)
+    puts "HTTP #{res.code} #{method.upcase} #{uri.path}"
+    puts JSON.pretty_generate(data['errors'] || data)
+    raise "request failed"
+  end
+  data
+end
+
+# ---------- age rating ----------
+infos = api(:get, "/v1/apps/#{APP_ID}/appInfos")['data']
+infos.each { |i| puts "appInfo #{i['id']} state=#{i['attributes']['appStoreState'] || i['attributes']['state']}" }
+info = infos.find { |i| %w[PREPARE_FOR_SUBMISSION DEVELOPER_REJECTED REJECTED].include?(i['attributes']['appStoreState'] || i['attributes']['state']) } || infos.first
+decl = api(:get, "/v1/appInfos/#{info['id']}/ageRatingDeclaration")['data']
+puts "AGE RATING BEFORE (#{decl['id']}):"
+decl['attributes'].each { |k, v| puts "  #{k} = #{v.inspect}" }
+
+LEVELS = %w[NONE INFREQUENT_OR_MILD FREQUENT_OR_INTENSE INFREQUENT FREQUENT]
+SKIP = %w[kidsAgeBand ageRatingOverride ageRatingOverrideV2 koreaAgeRatingOverride developerAgeRatingInfoUrl seventeenPlus]
+if WRITE
+  attrs = {}
+  decl['attributes'].each do |k, v|
+    next if SKIP.include?(k)
+    if v.is_a?(String) && LEVELS.include?(v) then attrs[k] = 'NONE'
+    elsif v == true || v == false then attrs[k] = false
+    end
+  end
+  ENV['NIL_BOOL_KEYS'].to_s.split(',').each { |k| attrs[k] = false }
+  ENV['NIL_STRING_KEYS'].to_s.split(',').each { |k| attrs[k] = 'NONE' }
+  puts "SETTING: #{attrs.inspect}"
+  api(:patch, "/v1/ageRatingDeclarations/#{decl['id']}", { data: { type: 'ageRatingDeclarations', id: decl['id'], attributes: attrs } })
+  after = api(:get, "/v1/appInfos/#{info['id']}/ageRatingDeclaration")['data']
+  puts "AGE RATING AFTER:"
+  after['attributes'].each { |k, v| puts "  #{k} = #{v.inspect}" }
+end
+
+# ---------- price ----------
+begin
+  sched = api(:get, "/v1/apps/#{APP_ID}/appPriceSchedule?include=baseTerritory,manualPrices")
+  puts "PRICE SCHEDULE: #{sched['data'] ? sched['data']['id'] : 'none'}"
+  (sched['included'] || []).each { |x| puts "  #{x['type']} #{x['id']} #{x['attributes'].inspect}" }
+rescue => e
+  puts "PRICE SCHEDULE: none yet (#{e.message})"
+end
+
+if WRITE
+  points = api(:get, "/v1/apps/#{APP_ID}/appPricePoints?filter[territory]=USA&limit=200")['data']
+  free = points.find { |p| p['attributes']['customerPrice'].to_f == 0.0 }
+  raise 'no free price point found' unless free
+  puts "FREE PRICE POINT: #{free['id']} #{free['attributes'].inspect}"
+  body = {
+    data: { type: 'appPriceSchedules',
+            relationships: {
+              app: { data: { type: 'apps', id: APP_ID } },
+              baseTerritory: { data: { type: 'territories', id: 'USA' } },
+              manualPrices: { data: [{ type: 'appPrices', id: '${price1}' }] } } },
+    included: [{ type: 'appPrices', id: '${price1}',
+                 attributes: { startDate: nil },
+                 relationships: { appPricePoint: { data: { type: 'appPricePoints', id: free['id'] } } } }]
+  }
+  api(:post, '/v1/appPriceSchedules', body)
+  sched = api(:get, "/v1/apps/#{APP_ID}/appPriceSchedule?include=baseTerritory,manualPrices")
+  puts "PRICE AFTER:"
+  (sched['included'] || []).each { |x| puts "  #{x['type']} #{x['id']} #{x['attributes'].inspect}" }
+end
+
+# ---------- read-only overview ----------
+app = api(:get, "/v1/apps/#{APP_ID}")['data']['attributes']
+puts "APP: name=#{app['name']} contentRights=#{app['contentRightsDeclaration'].inspect} primaryLocale=#{app['primaryLocale']}"
+vers = api(:get, "/v1/apps/#{APP_ID}/appStoreVersions?limit=5")['data']
+vers.each { |v| puts "VERSION #{v['attributes']['versionString']} state=#{v['attributes']['appStoreState'] || v['attributes']['appVersionState']}" }
+puts "DONE (nothing submitted for review)"
