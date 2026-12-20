@@ -1,8 +1,8 @@
 name: Build iOS
 
-# Every push to the ios branch only checks that the iPhone app builds (no signing, nothing sent to Apple).
-# Uploading to TestFlight happens only from "Run workflow" with lane=release,
-# and only once the App Store Connect key is saved in this repo's secrets.
+# A push to the ios branch only checks that the iPhone app builds (no signing, nothing sent to Apple).
+# Uploading to TestFlight happens only from "Run workflow" with lane=release or a push whose commit
+# message has [release], and only once the App Store Connect key is saved in this repo's secrets.
 on:
   push:
     branches: [ios]
@@ -18,8 +18,11 @@ jobs:
     timeout-minutes: 40
     env:
       HAS_KEYS: ${{ secrets.ASC_KEY_P8 != '' && secrets.APPLE_TEAM_ID != '' && 'yes' || 'no' }}
-      IOS_GOOGLE_CLIENT_ID: ${{ vars.IOS_GOOGLE_CLIENT_ID }}
+      # iPhone Google sign-in client (type iOS) in Google Cloud project zxcz-c3247. Not a secret.
+      IOS_GOOGLE_CLIENT_ID: ${{ vars.IOS_GOOGLE_CLIENT_ID || '715289513043-mioilf9p3ea1o3c24ogcsb2efvoftpku.apps.googleusercontent.com' }}
       APP_VERSION: "3.1.0"
+      # Upload only when asked: Run workflow with lane=release, or a push whose commit message has [release].
+      DO_RELEASE: ${{ (secrets.ASC_KEY_P8 != '' && secrets.APPLE_TEAM_ID != '') && (github.event.inputs.lane == 'release' || contains(github.event.head_commit.message, '[release]')) && 'yes' || 'no' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -46,7 +49,7 @@ jobs:
           grep -A2 "UIBackgroundModes\|NSLocation" ios/App/App/Info.plist
 
       - name: Compile check (no signing)
-        if: ${{ github.event_name == 'push' || github.event.inputs.lane != 'release' || env.HAS_KEYS != 'yes' }}
+        if: ${{ env.DO_RELEASE != 'yes' }}
         run: |
           cd ios/App
           if [ -d App.xcworkspace ]; then SRC="-workspace App.xcworkspace"; else SRC="-project App.xcodeproj"; fi
@@ -56,7 +59,7 @@ jobs:
           test "${PIPESTATUS[0]}" = "0"
 
       - name: Restore distribution certificate
-        if: ${{ github.event.inputs.lane == 'release' && env.HAS_KEYS == 'yes' }}
+        if: ${{ env.DO_RELEASE == 'yes' }}
         uses: actions/cache/restore@v4
         with:
           path: ~/.nihulon-ios-certs
@@ -64,7 +67,7 @@ jobs:
           restore-keys: nihulon-ios-certs-
 
       - name: Sign, build and upload to TestFlight
-        if: ${{ github.event.inputs.lane == 'release' && env.HAS_KEYS == 'yes' }}
+        if: ${{ env.DO_RELEASE == 'yes' }}
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -79,7 +82,7 @@ jobs:
 
       # Kept even if the upload failed, so the next build reuses the same certificate.
       - name: Save distribution certificate
-        if: ${{ always() && github.event.inputs.lane == 'release' && env.HAS_KEYS == 'yes' }}
+        if: ${{ always() && env.DO_RELEASE == 'yes' }}
         uses: actions/cache/save@v4
         with:
           path: ~/.nihulon-ios-certs
