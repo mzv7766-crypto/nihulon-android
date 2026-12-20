@@ -20,6 +20,11 @@ const config: CapacitorConfig = {
     // Keep the native WebView white while the remote app is loading.
     backgroundColor: '#FFFFFF'
   },
+  ios: {
+    // Keep the native view white while the remote app is loading.
+    backgroundColor: '#FFFFFF',
+    contentInset: 'automatic'
+  },
   plugins: {
     SplashScreen: {
       // The Android launch screen itself must be white.

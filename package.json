@@ -9,7 +9,8 @@
     "android:patch-splash": "node scripts/patch-android-splash.mjs",
     "android:open": "cap open android",
     "android:run": "npm run android:sync && cap run android",
-    "android:patch-external-links": "node scripts/patch-android-external-links.mjs"
+    "android:patch-external-links": "node scripts/patch-android-external-links.mjs",
+    "ios:add": "cap add ios && node scripts/patch-ios.mjs && ruby scripts/add-ios-files.rb && cap sync ios"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
@@ -17,7 +18,8 @@
     "@capacitor/splash-screen": "^7.0.3",
     "dotenv": "^16.6.1",
     "@capacitor/app-launcher": "^7.0.3",
-    "@capacitor-community/background-geolocation": "1.3.2"
+    "@capacitor-community/background-geolocation": "1.3.2",
+    "@capacitor/ios": "^7.4.3"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.3",
