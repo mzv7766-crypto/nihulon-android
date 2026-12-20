@@ -25,7 +25,7 @@ jobs:
       - run: node scripts/patch-android-splash.mjs && node scripts/patch-android-external-links.mjs && node scripts/patch-android-optional-gps.mjs && node scripts/patch-android-google-signin.mjs && node scripts/patch-android-notifications.mjs
       - name: Set version
         run: |
-          sed -i -E 's/versionCode [0-9]+/versionCode 104/; s/versionName "[^"]*"/versionName "3.1.0"/' android/app/build.gradle
+          sed -i -E 's/versionCode [0-9]+/versionCode 106/; s/versionName "[^"]*"/versionName "3.1.0"/' android/app/build.gradle
           sed -i 's/buildTypes {/buildTypes {\n        debug { applicationIdSuffix ".test"; versionNameSuffix "-test" }/' android/app/build.gradle
           grep -E "versionCode|versionName|applicationIdSuffix" android/app/build.gradle
           sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 26/; s/compileSdkVersion = [0-9]+/compileSdkVersion = 36/; s/targetSdkVersion = [0-9]+/targetSdkVersion = 36/' android/variables.gradle
