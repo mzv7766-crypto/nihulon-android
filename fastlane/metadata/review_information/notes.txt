@@ -1,0 +1,13 @@
+Nihulon is used by organizations that host people doing public-benefit service work, and by their managers. A worker opens a personal link from their manager, signs in with Google or Apple, and then checks in and out of shifts in the app.
+
+HOW TO SIGN IN FOR REVIEW
+Tap "כניסה עם Google" (Sign in with Google) and use the demo Google account given in the sign-in fields. This account is linked to a demo worker card, so you will see the worker screen. The demo account is exempt from the one-time WhatsApp code that real users receive.
+Sign in with Apple is also offered on the same screen ("כניסה עם Apple"). An Apple ID that is not linked to a worker card will be told to open the personal link from a manager, as real users are.
+
+WHAT TO TRY
+1. Tap the green "כניסה" (Check in) button. The app asks for location access.
+2. While checked in, the app keeps updating the worker's location with the screen off, so the manager can see on a map where workers on shift are. This is why the app asks for "Always" location access and uses the location background mode. Tracking stops immediately when the worker taps "יציאה" (Check out). No location is collected outside a shift.
+3. Delete account: on the worker's main screen, tap the trash icon at the top (next to the power button) and confirm.
+
+The app's language is Hebrew (right to left).
+Privacy policy: https://nihulon.m-zaida.com/privacy.html
