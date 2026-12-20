@@ -44,6 +44,8 @@ if WRITE
   end
   ENV['NIL_BOOL_KEYS'].to_s.split(',').each { |k| attrs[k] = false }
   ENV['NIL_STRING_KEYS'].to_s.split(',').each { |k| attrs[k] = 'NONE' }
+  # Honest yes answers: ניהולון shows a worker's location during a shift to their manager.
+  ENV['TRUE_KEYS'].to_s.split(',').each { |k| attrs[k] = true }
   puts "SETTING: #{attrs.inspect}"
   api(:patch, "/v1/ageRatingDeclarations/#{decl['id']}", { data: { type: 'ageRatingDeclarations', id: decl['id'], attributes: attrs } })
   after = api(:get, "/v1/appInfos/#{info['id']}/ageRatingDeclaration")['data']
