@@ -15,8 +15,13 @@ platform :ios do
     team = ENV["TEAM_ID"]
 
     # 1. The app id at Apple (registered once, then only checked)
-    Spaceship::ConnectAPI::BundleId.find(APP_ID) ||
-      Spaceship::ConnectAPI::BundleId.create(name: "Nihulon", identifier: APP_ID, platform: "IOS")
+    b = Spaceship::ConnectAPI::BundleId.find(APP_ID) ||
+        Spaceship::ConnectAPI::BundleId.create(name: "Nihulon", identifier: APP_ID, platform: "IOS")
+    # Sign in with Apple (App Store guideline 4.8)
+    if b.get_capabilities.none? { |c| c.capability_type == "APPLE_ID_AUTH" }
+      b.create_capability(Spaceship::ConnectAPI::BundleIdCapability::Type::APPLE_ID_AUTH)
+      UI.success("Sign in with Apple capability added")
+    end
 
     # 2. Distribution certificate, kept in GitHub's private cache between builds
     setup_ci(force: true)

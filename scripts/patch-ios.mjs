@@ -34,7 +34,7 @@ fs.writeFileSync(plistPath, plist);
 console.log(`[ios] Info.plist patched (Google iOS client: ${iosClient ? 'set' : 'NOT SET, in-app Google sign-in will say so'})`);
 
 // The app's own Swift files (added to the Xcode target by scripts/add-ios-files.rb).
-for (const f of ['NihulonGooglePlugin.swift', 'NihulonViewController.swift']) {
+for (const f of ['NihulonGooglePlugin.swift', 'NihulonApplePlugin.swift', 'NihulonViewController.swift', 'App.entitlements']) {
   fs.copyFileSync(path.join('ios-src', f), path.join(appDir, f));
 }
 
