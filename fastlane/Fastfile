@@ -19,7 +19,8 @@ platform :ios do
         Spaceship::ConnectAPI::BundleId.create(name: "Nihulon", identifier: APP_ID, platform: "IOS")
     # Sign in with Apple (App Store guideline 4.8)
     if b.get_capabilities.none? { |c| c.capability_type == "APPLE_ID_AUTH" }
-      b.create_capability(Spaceship::ConnectAPI::BundleIdCapability::Type::APPLE_ID_AUTH)
+      b.create_capability(Spaceship::ConnectAPI::BundleIdCapability::Type::APPLE_ID_AUTH,
+        settings: [{ key: "APPLE_ID_AUTH_APP_CONSENT", options: [{ key: "PRIMARY_APP_CONSENT" }] }])
       UI.success("Sign in with Apple capability added")
     end
 
