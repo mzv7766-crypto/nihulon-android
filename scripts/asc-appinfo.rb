@@ -88,4 +88,20 @@ app = api(:get, "/v1/apps/#{APP_ID}")['data']['attributes']
 puts "APP: name=#{app['name']} contentRights=#{app['contentRightsDeclaration'].inspect} primaryLocale=#{app['primaryLocale']}"
 vers = api(:get, "/v1/apps/#{APP_ID}/appStoreVersions?limit=5")['data']
 vers.each { |v| puts "VERSION #{v['attributes']['versionString']} state=#{v['attributes']['appStoreState'] || v['attributes']['appVersionState']}" }
+begin
+  av = api(:get, "/v1/apps/#{APP_ID}/appAvailabilityV2")
+  puts "AVAILABILITY: #{av['data']['attributes'].inspect}"
+  ta = api(:get, "/v2/appAvailabilities/#{av['data']['id']}/territoryAvailabilities?limit=200")
+  on = ta['data'].count { |t| t['attributes']['available'] }
+  puts "TERRITORIES: #{on} available of #{ta['data'].size} (first page)"
+rescue => e
+  puts "AVAILABILITY: none yet (#{e.message})"
+end
+begin
+  rd = api(:get, "/v1/appStoreVersions/#{vers.first['id']}/appStoreReviewDetail")
+  a = rd['data'] ? rd['data']['attributes'] : {}
+  puts "REVIEW DETAIL: first=#{a['contactFirstName'].inspect} last=#{a['contactLastName'].inspect} phoneSet=#{!a['contactPhone'].to_s.empty?} email=#{a['contactEmail'].inspect} demoRequired=#{a['demoAccountRequired'].inspect} notesChars=#{a['notes'].to_s.size}"
+rescue => e
+  puts "REVIEW DETAIL: none yet (#{e.message})"
+end
 puts "DONE (nothing submitted for review)"
