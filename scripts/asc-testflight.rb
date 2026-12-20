@@ -61,7 +61,7 @@ if ENV['STEP'] == 'submit'
   raise 'REVIEW_PHONE missing' if ENV['REVIEW_PHONE'].to_s.empty?
   rd = api(:get, "/v1/apps/#{APP_ID}/betaAppReviewDetail")['data']
   api(:patch, "/v1/betaAppReviewDetails/#{rd['id']}", { data: { type: 'betaAppReviewDetails', id: rd['id'], attributes: {
-    contactFirstName: 'Moshe', contactLastName: 'Zaida', contactPhone: ENV['REVIEW_PHONE'], contactEmail: 'mmmrkwt@gmail.com',
+    contactFirstName: 'Moshe', contactLastName: 'Zaida', contactPhone: ENV['REVIEW_PHONE'], contactEmail: ENV['REVIEW_EMAIL'],
     demoAccountRequired: false,
     notes: 'The app has a no-account demo: on the welcome screen tap "כניסה להדגמה (בלי חשבון)". It shows sample data only. Location is used only while a worker is clocked in to a shift.' } } })
   sub = api(:post, '/v1/betaAppReviewSubmissions', { data: { type: 'betaAppReviewSubmissions', relationships: { build: { data: { type: 'builds', id: build['id'] } } } } })

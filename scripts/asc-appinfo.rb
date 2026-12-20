@@ -107,6 +107,16 @@ if ENV['SET_AVAILABILITY'] == 'yes'
   puts "AVAILABILITY SET"
 end
 
+# ---------- App Review contact (Moshe's own details, given by him on Dec 20 2026) ----------
+if ENV['REVIEW_PHONE'].to_s != ''
+  v0 = api(:get, "/v1/apps/#{APP_ID}/appStoreVersions?limit=5")['data'].find { |v| (v['attributes']['appStoreState'] || v['attributes']['appVersionState']) == 'PREPARE_FOR_SUBMISSION' }
+  rd = api(:get, "/v1/appStoreVersions/#{v0['id']}/appStoreReviewDetail")['data']
+  attrs = { contactFirstName: 'Moshe', contactLastName: 'Zaida', contactPhone: ENV['REVIEW_PHONE'], contactEmail: ENV['REVIEW_EMAIL'], demoAccountRequired: false }
+  if rd then api(:patch, "/v1/appStoreReviewDetails/#{rd['id']}", { data: { type: 'appStoreReviewDetails', id: rd['id'], attributes: attrs } })
+  else api(:post, '/v1/appStoreReviewDetails', { data: { type: 'appStoreReviewDetails', attributes: attrs, relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: v0['id'] } } } } }) end
+  puts "REVIEW CONTACT SET"
+end
+
 # ---------- read-only overview ----------
 app = api(:get, "/v1/apps/#{APP_ID}")['data']['attributes']
 puts "APP: name=#{app['name']} contentRights=#{app['contentRightsDeclaration'].inspect} primaryLocale=#{app['primaryLocale']}"
