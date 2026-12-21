@@ -111,10 +111,13 @@ end
 if ENV['REVIEW_PHONE'].to_s != ''
   v0 = api(:get, "/v1/apps/#{APP_ID}/appStoreVersions?limit=5")['data'].find { |v| (v['attributes']['appStoreState'] || v['attributes']['appVersionState']) == 'PREPARE_FOR_SUBMISSION' }
   rd = api(:get, "/v1/appStoreVersions/#{v0['id']}/appStoreReviewDetail")['data']
-  attrs = { contactFirstName: 'Moshe', contactLastName: 'Zaida', contactPhone: ENV['REVIEW_PHONE'], contactEmail: ENV['REVIEW_EMAIL'], demoAccountRequired: false }
+  attrs = { contactFirstName: 'Moshe', contactLastName: 'Zaida', contactPhone: ENV['REVIEW_PHONE'], contactEmail: ENV['REVIEW_EMAIL'], demoAccountRequired: false,
+            notes: File.read('fastlane/metadata/review_information/notes.txt').strip }
   if rd then api(:patch, "/v1/appStoreReviewDetails/#{rd['id']}", { data: { type: 'appStoreReviewDetails', id: rd['id'], attributes: attrs } })
   else api(:post, '/v1/appStoreReviewDetails', { data: { type: 'appStoreReviewDetails', attributes: attrs, relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: v0['id'] } } } } }) end
   puts "REVIEW CONTACT SET"
+  rd2 = api(:get, "/v1/appStoreVersions/#{v0['id']}/appStoreReviewDetail")['data']['attributes']
+  puts "NOTES START: #{rd2['notes'].to_s[0, 160].inspect} (#{rd2['notes'].to_s.size} chars)"
 end
 
 # ---------- attach the newest valid build and set copyright ----------
