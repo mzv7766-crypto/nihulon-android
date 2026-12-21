@@ -117,6 +117,16 @@ if ENV['REVIEW_PHONE'].to_s != ''
   puts "REVIEW CONTACT SET"
 end
 
+# ---------- attach the newest valid build and set copyright ----------
+if ENV['ATTACH_BUILD'] == 'yes'
+  v0 = api(:get, "/v1/apps/#{APP_ID}/appStoreVersions?limit=5")['data'].find { |v| (v['attributes']['appStoreState'] || v['attributes']['appVersionState']) == 'PREPARE_FOR_SUBMISSION' }
+  b = api(:get, "/v1/builds?filter[app]=#{APP_ID}&filter[processingState]=VALID&sort=-uploadedDate&limit=1")['data'].first
+  api(:patch, "/v1/appStoreVersions/#{v0['id']}/relationships/build", { data: { type: 'builds', id: b['id'] } })
+  api(:patch, "/v1/appStoreVersions/#{v0['id']}", { data: { type: 'appStoreVersions', id: v0['id'], attributes: { copyright: '2026 Moshe Zaida' } } })
+  chk = api(:get, "/v1/appStoreVersions/#{v0['id']}?include=build")
+  puts "VERSION NOW: copyright=#{chk['data']['attributes']['copyright'].inspect} build=#{(chk['included'] || []).map { |x| x['attributes']['version'] }.inspect}"
+end
+
 # ---------- read-only overview ----------
 app = api(:get, "/v1/apps/#{APP_ID}")['data']['attributes']
 puts "APP: name=#{app['name']} contentRights=#{app['contentRightsDeclaration'].inspect} primaryLocale=#{app['primaryLocale']}"
