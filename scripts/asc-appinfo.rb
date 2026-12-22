@@ -130,6 +130,18 @@ if ENV['ATTACH_BUILD'] == 'yes'
   puts "VERSION NOW: copyright=#{chk['data']['attributes']['copyright'].inspect} build=#{(chk['included'] || []).map { |x| x['attributes']['version'] }.inspect}"
 end
 
+# ---------- release an approved version to the store (only with RELEASE=yes) ----------
+if ENV['RELEASE'] == 'yes'
+  vr = api(:get, "/v1/apps/#{APP_ID}/appStoreVersions?limit=5")['data'].find { |v| (v['attributes']['appStoreState'] || v['attributes']['appVersionState']) == 'PENDING_DEVELOPER_RELEASE' }
+  if vr.nil?
+    puts "RELEASE: no version waiting for developer release"
+  else
+    puts "RELEASE: releasing #{vr['attributes']['versionString']} (#{vr['id']})"
+    api(:post, '/v1/appStoreVersionReleaseRequests', { data: { type: 'appStoreVersionReleaseRequests', relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: vr['id'] } } } } })
+    puts "RELEASE: request accepted"
+  end
+end
+
 # ---------- read-only overview ----------
 app = api(:get, "/v1/apps/#{APP_ID}")['data']['attributes']
 puts "APP: name=#{app['name']} contentRights=#{app['contentRightsDeclaration'].inspect} primaryLocale=#{app['primaryLocale']}"
