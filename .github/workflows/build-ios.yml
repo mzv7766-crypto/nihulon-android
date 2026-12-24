@@ -62,9 +62,9 @@ jobs:
         if: ${{ env.DO_RELEASE == 'yes' }}
         uses: actions/cache/restore@v4
         with:
-          path: ~/.nihulon-ios-certs
-          key: nihulon-ios-certs-${{ github.run_id }}
-          restore-keys: nihulon-ios-certs-
+          path: ~/nihulon-ios-certs.enc
+          key: nihulon-ios-certs-enc-${{ github.run_id }}
+          restore-keys: nihulon-ios-certs-enc-
 
       - name: Sign, build and upload to TestFlight
         if: ${{ env.DO_RELEASE == 'yes' }}
@@ -77,6 +77,12 @@ jobs:
         run: |
           mkdir -p "$HOME/.nihulon-ios-certs"; chmod 700 "$HOME/.nihulon-ios-certs"
           export CERT_DIR="$HOME/.nihulon-ios-certs"
+          # This repository is public, so the certificate is cached only encrypted (key: the App Store Connect secret).
+          export CACHE_PASS="$(printf %s "$ASC_KEY_P8" | shasum -a 256 | cut -c1-64)"
+          ENC="$HOME/nihulon-ios-certs.enc"
+          if [ -f "$ENC" ]; then openssl enc -d -aes-256-cbc -pbkdf2 -pass env:CACHE_PASS -in "$ENC" | tar -x -C "$CERT_DIR"; fi
+          keep() { if [ -n "$(ls -A "$CERT_DIR")" ]; then tar -c -C "$CERT_DIR" . | openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:CACHE_PASS -out "$ENC"; fi; }
+          trap keep EXIT
           command -v fastlane >/dev/null || gem install fastlane --no-document
           fastlane release
 
@@ -85,5 +91,5 @@ jobs:
         if: ${{ always() && env.DO_RELEASE == 'yes' }}
         uses: actions/cache/save@v4
         with:
-          path: ~/.nihulon-ios-certs
-          key: nihulon-ios-certs-${{ github.run_id }}
+          path: ~/nihulon-ios-certs.enc
+          key: nihulon-ios-certs-enc-${{ github.run_id }}
