@@ -27,6 +27,8 @@ jobs:
           GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
         run: |
           if [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then echo "$GOOGLE_SERVICES_JSON_B64" | base64 -d > android/app/google-services.json; fi
+          # The test build has its own package name (.test), so it needs an entry of its own.
+          node -e 'const fs=require("fs"),f="android/app/google-services.json";if(fs.existsSync(f)){const j=JSON.parse(fs.readFileSync(f)),c=JSON.parse(JSON.stringify(j.client[0]));c.client_info.android_client_info.package_name+=".test";j.client.push(c);fs.writeFileSync(f,JSON.stringify(j))}'
       - run: node scripts/patch-android-splash.mjs && node scripts/patch-android-external-links.mjs && node scripts/patch-android-optional-gps.mjs && node scripts/patch-android-google-signin.mjs && node scripts/patch-android-notifications.mjs && node scripts/patch-android-app-links.mjs && node scripts/patch-android-push.mjs
       - name: Set version
         run: |
