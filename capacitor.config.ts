@@ -21,6 +21,10 @@ const config: CapacitorConfig = {
     backgroundColor: '#FFFFFF'
   },
   plugins: {
+    PushNotifications: {
+      // Show and ring also while the app is open.
+      presentationOptions: ['sound', 'alert']
+    },
     SplashScreen: {
       // The Android launch screen itself must be white.
       backgroundColor: '#FFFFFF',
