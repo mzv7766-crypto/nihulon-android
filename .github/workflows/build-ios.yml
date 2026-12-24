@@ -20,7 +20,7 @@ jobs:
       HAS_KEYS: ${{ secrets.ASC_KEY_P8 != '' && secrets.APPLE_TEAM_ID != '' && 'yes' || 'no' }}
       # iPhone Google sign-in client (type iOS) in Google Cloud project zxcz-c3247. Not a secret.
       IOS_GOOGLE_CLIENT_ID: ${{ vars.IOS_GOOGLE_CLIENT_ID || '715289513043-mioilf9p3ea1o3c24ogcsb2efvoftpku.apps.googleusercontent.com' }}
-      APP_VERSION: "3.1.0"
+      APP_VERSION: "3.2.0"
       # Upload only when asked: Run workflow with lane=release, or a push whose commit message has [release].
       DO_RELEASE: ${{ (secrets.ASC_KEY_P8 != '' && secrets.APPLE_TEAM_ID != '') && (github.event.inputs.lane == 'release' || contains(github.event.head_commit.message, '[release]')) && 'yes' || 'no' }}
     steps:

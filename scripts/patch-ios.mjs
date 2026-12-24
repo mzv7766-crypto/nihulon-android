@@ -3,6 +3,7 @@
 // The iOS Google client id comes from the env var IOS_GOOGLE_CLIENT_ID (not a secret).
 import fs from 'node:fs';
 import path from 'node:path';
+import { writeShortRing } from './short-ring.mjs';
 
 const appDir = path.join('ios', 'App', 'App');
 const plistPath = path.join(appDir, 'Info.plist');
@@ -36,6 +37,25 @@ console.log(`[ios] Info.plist patched (Google iOS client: ${iosClient ? 'set' : 
 // The app's own Swift files (added to the Xcode target by scripts/add-ios-files.rb).
 for (const f of ['NihulonGooglePlugin.swift', 'NihulonApplePlugin.swift', 'NihulonViewController.swift', 'App.entitlements']) {
   fs.copyFileSync(path.join('ios-src', f), path.join(appDir, f));
+}
+
+// Push notifications: the short ring, and Apple's device address handed to the plugin.
+writeShortRing(path.join(appDir, 'nihulon_short.wav'));
+const delegatePath = path.join(appDir, 'AppDelegate.swift');
+let delegate = fs.readFileSync(delegatePath, 'utf8');
+if (!delegate.includes('capacitorDidRegisterForRemoteNotifications')) {
+  const end = delegate.lastIndexOf('}');
+  delegate = `${delegate.slice(0, end)}
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
+    }
+}
+`;
+  fs.writeFileSync(delegatePath, delegate);
 }
 
 // Use our view controller so the Google plugin is registered.

@@ -9,9 +9,11 @@ group = project.main_group.find_subpath('App', false) or abort('no App group')
   ref = group.new_reference(name)
   target.add_file_references([ref])
 end
+ring = group.files.find { |f| f.path == 'nihulon_short.wav' } || group.new_reference('nihulon_short.wav')
+target.add_resources([ring]) unless target.resources_build_phase.files_references.include?(ring)
 target.build_configurations.each do |c|
   c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
-  c.build_settings['MARKETING_VERSION'] = ENV.fetch('APP_VERSION', '3.1.0')
+  c.build_settings['MARKETING_VERSION'] = ENV.fetch('APP_VERSION', '3.2.0')
   c.build_settings['TARGETED_DEVICE_FAMILY'] = '1'
   c.build_settings['CODE_SIGN_ENTITLEMENTS'] = 'App/App.entitlements'
 end

@@ -24,6 +24,12 @@ platform :ios do
       UI.success("Sign in with Apple capability added")
     end
 
+    # Push notifications (before the profile below is made, so the profile includes it)
+    if b.get_capabilities.none? { |c| c.capability_type == "PUSH_NOTIFICATIONS" }
+      b.create_capability(Spaceship::ConnectAPI::BundleIdCapability::Type::PUSH_NOTIFICATIONS)
+      UI.success("Push notifications capability added")
+    end
+
     # 2. Distribution certificate, kept in GitHub's private cache between builds
     setup_ci(force: true)
     kc = File.expand_path("~/Library/Keychains/fastlane_tmp_keychain-db")
