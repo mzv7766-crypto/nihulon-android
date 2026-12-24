@@ -39,6 +39,26 @@ jobs:
       - name: Build test APK and unsigned bundle
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug assembleRelease bundleRelease
+      - name: Sign the bundle for Google Play with the upload key
+        if: github.ref_name == 'background-location'
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_B64" ]; then echo "no upload key"; exit 0; fi
+          umask 077; echo "$ANDROID_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/up.p12"
+          cp android/app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/nihulon-3.2.0-108.aab"
+          jarsigner -keystore "$RUNNER_TEMP/up.p12" -storetype PKCS12 -storepass:env KS_PASS -sigalg SHA256withRSA -digestalg SHA-256 "$RUNNER_TEMP/nihulon-3.2.0-108.aab" nihulon > /dev/null
+          rm -f "$RUNNER_TEMP/up.p12"
+          jarsigner -verify "$RUNNER_TEMP/nihulon-3.2.0-108.aab" | grep "jar verified"
+          keytool -printcert -jarfile "$RUNNER_TEMP/nihulon-3.2.0-108.aab" | grep SHA256:
+          unzip -p "$RUNNER_TEMP/nihulon-3.2.0-108.aab" base/resources.pb | grep -ac "715289513043"
+      - uses: actions/upload-artifact@v4
+        if: github.ref_name == 'background-location'
+        with:
+          name: nihulon-play-108
+          path: ${{ runner.temp }}/nihulon-3.2.0-108.aab
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: nihulon-1.0.2
